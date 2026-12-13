@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bot de IA 24h na nuvem</title>
-<meta name="claude:search" content="Guia interativo em português, com prints reais, de como colocar um bot de IA pessoal rodando 24 horas numa máquina virtual gratuita do Azure for Students, com Orca, Claude Code, Tailscale e systemd. Tem uma cena 3D do servidor, simulador de reboot, simulador da porta 22 com robôs da internet, calculadora de RAM e crédito, passo a passo com comandos para copiar, glossário para leigos e checklist. Estilo caderno desenhado à mão em fundo noturno.">
+<meta name="claude:search" content="Guia interativo em português, com prints reais, de como colocar um bot de IA pessoal rodando 24 horas numa máquina virtual gratuita do Azure for Students, com Orca, Claude Code, Tailscale e systemd. Tem uma cena 3D do servidor, simulador de reboot, simulador da porta 22 com robôs da internet, calculadora de RAM e crédito, passo a passo com comandos para copiar, glossário para leigos checagem de saúde com systemd timer e checklist. Estilo caderno desenhado à mão em fundo noturno.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
@@ -285,6 +285,11 @@ const steps = [
   p2:'Liga o serviço e confere:',
   code2:['sudo systemctl daemon-reload','sudo systemctl enable --now orca','systemctl status orca    # tem que aparecer: active (running)'],
   oops:'O serve gera um link de pareamento: cola no Orca do PC (adicionar servidor) e use o link mobile no celular. Aí é só criar o bot com o host da VM. Depois roda "sudo reboot" e vê se o bot volta sozinho.'},
+ {t:'Checagem de saúde (a ronda do zelador)', p:'O systemd já levanta o Orca se ele cair. Mas tem um caso que escapa: o serviço aparece como "ativo" e não responde, ou a rede privada cai quieta. Por isso criei uma ronda: a cada 5 minutos um timer confere se o Tailscale está conectado e se o Orca está escutando na porta dele. O que estiver parado, ele reinicia e anota no log. Ideia que veio de uma dica nos comentários do LinkedIn. Cole tudo de uma vez, dentro da VM:',
+  code:['sudo tee /usr/local/bin/alfred-check.sh >/dev/null <<\'EOF\'','#!/bin/bash','estado=$(tailscale status --json 2>/dev/null | python3 -c "import sys,json; print(json.load(sys.stdin).get(\'BackendState\',\'\'))" 2>/dev/null)','if [ "$estado" != "Running" ]; then','  logger -t alfred-check "Tailscale fora do ar. Reiniciando."','  systemctl restart tailscaled','fi','if ! ss -ltn | grep -q \':6768 \'; then','  logger -t alfred-check "Orca nao esta escutando na 6768. Reiniciando."','  systemctl restart orca','fi','EOF','sudo chmod +x /usr/local/bin/alfred-check.sh','','sudo tee /etc/systemd/system/alfred-check.service >/dev/null <<\'EOF\'','[Service]','Type=oneshot','ExecStart=/usr/local/bin/alfred-check.sh','EOF','','sudo tee /etc/systemd/system/alfred-check.timer >/dev/null <<\'EOF\'','[Timer]','OnBootSec=2min','OnUnitActiveSec=5min','[Install]','WantedBy=timers.target','EOF','','sudo systemctl daemon-reload','sudo systemctl enable --now alfred-check.timer'],
+  p2:'Testa derrubando o Orca de propósito e rodando a ronda na hora:',
+  code2:['sudo systemctl stop orca','sudo systemctl start alfred-check.service','journalctl -t alfred-check -n 3   # "Reiniciando."','systemctl is-active orca           # active'],
+  oops:'O que ela não pega: problema dentro do próprio bot, como um login do Gmail expirado. Ela garante que o Alfred está de pé e alcançável, não que cada tarefa deu certo.'},
  {t:'Fechar a porta 22', p:'Primeiro testa o SSH pelo IP do Tailscale (100.x.x.x). Entrou? Então: Azure → VM → Rede → regras de entrada → exclui a regra SSH (porta 22, origem Qualquer). Testa de novo pelo Tailscale e manda uma mensagem pro bot. Se der ruim, o Console serial do portal entra na VM sem porta nenhuma.',
   code:['ssh -i "caminho\\da\\chave.pem" azureuser@100.x.x.x']}
 ];
@@ -386,7 +391,7 @@ const gloss = [
 $('#gloss').innerHTML = gloss.map(([g, items]) => `<div class="grp">${esc(g)}</div><div class="cards">${items.map(([t, m, d], i) => `<div class="card"><span class="t">${esc(t)}</span><span class="m">${esc(m)}</span><span class="d">${esc(d)}</span></div>`).join('')}</div>`).join('');
 
 /* ---------- checklist ---------- */
-const checks = ['Conta Azure for Students criada (sem cartão)', 'VM B2pts v2 com Ubuntu ARM64', 'Swap de 4 GB ligado', 'Claude Code logado', 'Orca rodando como serviço (sobrevive a reboot)', 'PC e celular no Tailscale', 'Porta 22 fechada pra internet', 'Alerta de orçamento de US$5 criado'];
+const checks = ['Conta Azure for Students criada (sem cartão)', 'VM B2pts v2 com Ubuntu ARM64', 'Swap de 4 GB ligado', 'Claude Code logado', 'Orca rodando como serviço (sobrevive a reboot)', 'Ronda de saúde a cada 5 minutos', 'PC e celular no Tailscale', 'Porta 22 fechada pra internet', 'Alerta de orçamento de US$5 criado'];
 let saved = []; try { saved = JSON.parse(localStorage.getItem('bot24h-check') || '[]'); } catch (e) {}
 $('#chk').innerHTML = checks.map((c, i) => `<li><label for="ck${i}"><input type="checkbox" id="ck${i}" ${saved[i] ? 'checked' : ''}>${esc(c)}</label></li>`).join('');
 const prog = () => { const st = checks.map((_, i) => $('#ck' + i).checked); const n = st.filter(Boolean).length; $('#progTxt').textContent = `${n} de ${checks.length} feitos${n === checks.length ? '. Bot no ar!' : ''}`; $('#progBar').style.width = (n / checks.length * 100) + '%'; try { localStorage.setItem('bot24h-check', JSON.stringify(st)); } catch (e) {} };
