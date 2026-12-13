@@ -294,7 +294,7 @@ const steps = [
   code:['ssh -i "caminho\\da\\chave.pem" azureuser@100.x.x.x']}
 ];
 const codeBlock = lines => `<div class="code"><button class="copy">Copiar</button><pre><code>${lines.map(l => { const i = l.indexOf('#'); return i === 0 || (i > 0 && l[i-1] === ' ') ? esc(l.slice(0, i)) + '<span class="c">' + esc(l.slice(i)) + '</span>' : esc(l); }).join('\n')}</code></pre></div>`;
-$('#steps').innerHTML = steps.map((s, i) => `<div class="step"><div class="num">${i+1}</div><div><h3>${esc(s.t)}</h3><p>${esc(s.p)}</p>${s.table ? `<div class="table">${s.table.map(r => `<b>${esc(r[0])}</b><span>${esc(r[1])}</span>`).join('')}</div>` : ''}${s.p2 ? `<p>${esc(s.p2)}</p>` : ''}${s.code ? codeBlock(s.code) : ''}${s.code2 ? codeBlock(s.code2) : ''}${s.oops ? `<div class="oops">${esc(s.oops)}</div>` : ''}</div></div>`).join('');
+$('#steps').innerHTML = steps.map((s, i) => `<div class="step"><div class="num">${i+1}</div><div><h3>${esc(s.t)}</h3><p>${esc(s.p)}</p>${s.table ? `<div class="table">${s.table.map(r => `<b>${esc(r[0])}</b><span>${esc(r[1])}</span>`).join('')}</div>` : ''}${s.p2 && !s.code2 ? `<p>${esc(s.p2)}</p>` : ''}${s.code ? codeBlock(s.code) : ''}${s.p2 && s.code2 ? `<p>${esc(s.p2)}</p>` : ''}${s.code2 ? codeBlock(s.code2) : ''}${s.oops ? `<div class="oops">${esc(s.oops)}</div>` : ''}</div></div>`).join('');
 document.addEventListener('click', e => {
   const b = e.target.closest('.copy'); if (!b) return;
   const txt = b.nextElementSibling.textContent;
