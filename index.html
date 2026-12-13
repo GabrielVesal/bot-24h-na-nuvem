@@ -214,7 +214,7 @@ nav.top a.brand{font-family:Caveat,cursive;font-size:24px;color:var(--or);font-w
 </style>
 <section id="porta" class="band paper"><div class="wrap">
 <h2>Porta 22: a porta da rua</h2>
-<p class="muted" style="max-width:46em">A VM nasce com a porta do SSH aberta pra internet inteira. E robôs ficam testando fechaduras o dia todo, de verdade. Com o Tailscale eu entro pelo corredor privado, então pude trancar a porta da rua.</p>
+<p class="muted" style="max-width:46em">Na criação, o assistente do Azure costuma liberar a porta do SSH (22) pra internet inteira. E robôs ficam testando fechaduras o dia todo, de verdade. Com o Tailscale eu entro pelo corredor privado, então pude trancar a porta da rua.</p>
 <div class="box">
 <svg id="door" viewBox="0 0 640 300" role="img" aria-label="Robôs da internet tentando entrar pela porta 22 do servidor"></svg>
 <div>
@@ -271,8 +271,8 @@ const world = {vmOn: true, pcOn: true, doorOpen: false};
 
 /* ---------- steps ---------- */
 const steps = [
- {t:'Criar a VM no Azure', p:'Cria a conta do Azure for Students com o e-mail da faculdade (sem cartão, US$100 por 12 meses, renova enquanto você estuda). Depois: Máquinas virtuais → Criar.',
-  table:[['Imagem','Ubuntu Server 24.04 LTS · ARM64'],['Tamanho','B2pts v2 (free tier: 750 h/mês)'],['Disco','SSD Premium P6 64 GB (2 grátis no free tier)'],['Autenticação','Chave SSH: gera o par e baixa o .pem'],['Segurança','Padrão (o Trusted Launch não roda com ARM)'],['Região','a que a sua assinatura deixar']],
+ {t:'Criar a VM no Azure', p:'Cria a conta do Azure for Students com o e-mail da faculdade (sem cartão; o meu veio com US$100 de crédito por 12 meses, e renova enquanto você estuda). Depois: Máquinas virtuais → Criar.',
+  table:[['Imagem','Ubuntu Server 24.04 LTS · ARM64'],['Tamanho','B2pts v2 (free tier: 750 h/mês)'],['Disco','SSD Premium P6 64 GB (2 grátis no free tier)'],['Autenticação','Chave SSH: gera o par e baixa o .pem'],['Segurança','Padrão (com o B2pts v2, foi a opção que o portal deixou)'],['Região','a que a sua assinatura deixar']],
   p2:'Em "Dados personalizados (cloud-init)", cole isto pra VM já nascer com 4 GB de swap:',
   code:['#cloud-config','swap:','  filename: /swapfile','  size: 4G'],
   oops:'Erros que eu tomei: "RequestDisallowedByAzure" = região bloqueada pra estudante, tenta outra. B2pts v2 sumiu? Ele é ARM: imagem ARM64 e segurança Padrão. Trocou de região? Confere se o disco não voltou pra Standard.'},
@@ -283,7 +283,7 @@ const steps = [
  {t:'Virar serviço (o zelador)', p:'Cria o arquivo /etc/systemd/system/orca.service. É o bilhete pro zelador: "liga o Orca no boot e, se cair, liga de novo".',
   code:['[Unit]','Description=Orca server (Alfred)','After=network-online.target tailscaled.service','Wants=network-online.target','','[Service]','User=azureuser','WorkingDirectory=/home/azureuser','Environment=LIBGL_ALWAYS_SOFTWARE=1','Environment=PATH=/home/azureuser/.local/bin:/usr/local/bin:/usr/bin:/bin','ExecStart=/usr/bin/xvfb-run --auto-servernum /usr/bin/orca-ide serve --port 6768 --pairing-address SEU-IP-DO-TAILSCALE','Restart=on-failure','RestartSec=5','KillMode=mixed','','[Install]','WantedBy=multi-user.target'],
   p2:'Liga o serviço e confere:',
-  code2:['sudo systemctl daemon-reload','sudo systemctl enable --now orca','sudo loginctl enable-linger azureuser','systemctl status orca    # tem que aparecer: active (running)'],
+  code2:['sudo systemctl daemon-reload','sudo systemctl enable --now orca','systemctl status orca    # tem que aparecer: active (running)'],
   oops:'O serve gera um link de pareamento: cola no Orca do PC (adicionar servidor) e use o link mobile no celular. Aí é só criar o bot com o host da VM. Depois roda "sudo reboot" e vê se o bot volta sozinho.'},
  {t:'Fechar a porta 22', p:'Primeiro testa o SSH pelo IP do Tailscale (100.x.x.x). Entrou? Então: Azure → VM → Rede → regras de entrada → exclui a regra SSH (porta 22, origem Qualquer). Testa de novo pelo Tailscale e manda uma mensagem pro bot. Se der ruim, o Console serial do portal entra na VM sem porta nenhuma.',
   code:['ssh -i "caminho\\da\\chave.pem" azureuser@100.x.x.x']}
@@ -297,7 +297,7 @@ document.addEventListener('click', e => {
 });
 
 /* ---------- RAM calc ---------- */
-const sizes = [{n:'1 GB', vm:'B2pts v2', cost:0, txt:'B2pts v2 · 2 vCPU ARM · 1 GB. Entra no free tier: 750 h/mês por 12 meses. Só o IP público sai do crédito.'},
+const sizes = [{n:'1 GB', vm:'B2pts v2', cost:0, txt:'B2pts v2 · 2 vCPU ARM · 1 GB. Está na lista de serviços gratuitos (750 h/mês). O IP público não está, então ele sai do crédito.'},
  {n:'4 GB', vm:'B2pls v2', cost:28, txt:'B2pls v2 · 2 vCPU ARM · 4 GB. Uns US$25/mês + IP. Folga pra 2 ou 3 bots leves.'},
  {n:'8 GB', vm:'B2ps v2', cost:53, txt:'B2ps v2 · 2 vCPU ARM · 8 GB. Uns US$49/mês + IP. Dá pra agente mexendo em código.'}];
 const renderSize = i => {
